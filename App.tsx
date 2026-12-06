@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View, FlatList } from 'react-native';
 import { fetchLipasData } from './lipasApi';
 import { useEffect, useState } from 'react';
+import MapView, { Marker } from 'react-native-maps';
 
 export default function App() {
 const [places, setPlaces] = useState<any[]>([]);
@@ -11,36 +12,51 @@ useEffect(() => {
     .then((data) => {
       console.log("Lipas data:", data);
       setPlaces(data);
+      console.log("Ekan notskipaikan sijainti: ", JSON.stringify(data[0]?.geometries, null, 2));
+
     })
     .catch((error) => console.error("VIRHE:", error));
     }, []);
 
-  return (
+
+return (
     <View style={styles.container}>
-      <Text>Nuotiopaikat suomessa</Text>
-      <Text> Nuotiopaikkoja löytyi: {places.length}</Text>
+      <Text style={styles.title}>Nuotiopaikat</Text>
 
-      <FlatList
-        data={places}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.place}>
-          
-          <Text style={styles.placeName}>
-            {item.name?.fi ?? "Nimetön nuotiopaikka"}
-          </Text>
+<MapView
+  style={{ width: '100%', height: 400 }}
+  initialRegion={{
+    latitude: 60.547937,
+    longitude: 22.130578,
+    latitudeDelta: 0.5,
+    longitudeDelta: 0.5,
+  }}
+>
+  {places.map((item) => {
+  const coordinates = 
+  (item as any).geometries?.features?.[0]?.geometry?.coordinates;
 
-          <Text>
-            {item.description?.fi ?? "Ei kuvausta"}
-          </Text>
-</View>
-        )}
-      />
-      <StatusBar style="auto" />
+    if (!coordinates) return null;
+
+  return (
+    <Marker
+    key={item.id}
+    coordinate={{
+      longitude: coordinates[0],
+      latitude: coordinates[1],
+    }}
+    title={item.name?.fi ?? "nuotiopaikka"}
+    />
+  );
+})}
+</MapView>
+
+<Text style={styles.title}>Nuotiopaikkoja löytyi: {places.length}</Text>
+     <StatusBar style="auto" />
     </View>
   );
-}
 
+}
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -63,5 +79,10 @@ const styles = StyleSheet.create({
   placeName: {
     fontSize: 18,
     fontWeight: 'bold',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 20,
   },
 });
